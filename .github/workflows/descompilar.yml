@@ -39,7 +39,7 @@ jobs:
           TARGET="kernel"
           if vmlinux-to-elf kernel output_code/vmlinux.elf; then
             TARGET="output_code/vmlinux.elf"
-            nm -n "$TARGET" | grep -iE "ili|tpd|lcm|ocp2138|display_bias|dyn_fps|dfps|bdg_" > output_code/symbols.txt || true
+            nm -n "$TARGET" | grep -iE "rt9471|charger|jeita|power_path|rt1711|chg_type|mtk_pe|mtk_pdc|kpoc" > output_code/symbols.txt || true
             wc -l output_code/symbols.txt
           else
             echo "vmlinux-to-elf failed, falling back to raw kernel" | tee -a output_code/kernel_info.txt

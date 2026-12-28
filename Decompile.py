@@ -3,20 +3,19 @@ from ghidra.app.decompiler import DecompInterface
 from ghidra.util.task import ConsoleTaskMonitor
 
 KEYWORDS = [
-    # Táctil ILITEK / ILI9882
-    "ili_sleep", "ili_fw_upgrade", "ili_tddi_init", "ili_tp_reset",
-    "ili_reset_ctrl", "ili_ic_func_ctrl", "ili_ic_code_reset",
-    "ili_ic_int_trigger", "ili_irq_", "ili_switch_tp_mode",
-    "ili_spi_pll_clk_wakeup", "ilitek_tddi_fw_iram",
-    # Pantalla ILI7807S / LCM / 90 Hz / bias
-    "ili7807", "ili78", "lcm_", "dyn_fps", "dfps",
-    "ocp2138", "display_bias", "bdg_lcm"
+    # Carga / cargador IC / USB-PD / JEITA / KPOC
+    "rt9471", "mtk_charger", "mtk_switch_charging", "switch_charging",
+    "sw_jeita", "do_sw_jeita", "power_path", "select_charging_current",
+    "mtk_chg_type", "chg_type_det", "tcpc_rt1711", "rt1711",
+    "charger_manager", "mtk_pdc", "mtk_pe", "kpoc",
+    "enable_charging", "set_charging_current", "set_input_current",
+    "get_battery_temperature", "battery_get_bat_temperature"
 ]
 
 out_dir = "output_code"
 if not os.path.exists(out_dir):
     os.makedirs(out_dir)
-out_file = os.path.join(out_dir, "kernel_drivers_dump.c")
+out_file = os.path.join(out_dir, "kernel_charger_dump.c")
 
 program = getCurrentProgram()
 decomp = DecompInterface()
@@ -25,7 +24,7 @@ monitor = ConsoleTaskMonitor()
 
 count = 0
 with open(out_file, "w") as f:
-    f.write("/* Decompiled stock touch + display/90Hz functions for x6831 */\n\n")
+    f.write("/* Decompiled stock charging functions for x6831 */\n\n")
     for func in program.getFunctionManager().getFunctions(True):
         name = func.getName()
         low = name.lower()
@@ -39,4 +38,4 @@ with open(out_file, "w") as f:
             else:
                 f.write("// ===== FAILED: " + name + " =====\n\n")
 
-print("Decompiled functions: {}".format(count))
+print("Decompiled charger functions: {}".format(count))
