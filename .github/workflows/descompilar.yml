@@ -1,34 +1,52 @@
-name: RemoteDesktop_Ultra_Fast
+name: Extract_Stock_Drivers
 
-on: 
+on:
   workflow_dispatch:
-    inputs:
-      authcode:
-        description: 'Pega SOLO el código (lo que está entre comillas en --code=)'
-        required: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  decompile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
-      - name: Instalación Relámpago
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          # Instalamos solo lo mínimo necesario para que sea rápido
-          sudo apt-get install -y xfce4 xfce4-terminal desktop-base
-          wget https://dl.google.com/linux/direct/chrome-remote-desktop_current_amd64.deb
-          sudo apt-get install -y ./chrome-remote-desktop_current_amd64.deb
-          sudo apt-get install -f -y
-      
-      - name: Iniciando Acceso Remoto
+          sudo apt-get install -y openjdk-21-jdk unzip wget python3-pip binutils file
+          pip3 install --break-system-packages --upgrade lz4 zstandard git+https://github.com/marin-m/vmlinux-to-elf
+
+      - name: Inspect kernel & recover symbols
         run: |
-          DISPLAY= /opt/google/chrome-remote-desktop/start-host \
-          --code="${{ github.event.inputs.authcode }}" \
-          --redirect-url="https://remotedesktop.google.com/_/oauthredirect" \
-          --name=GitHub-Runner \
-          --pin=123456
-          
-      - name: Mantener activo
+          mkdir -p output_code
+          file kernel | tee output_code/kernel_info.txt
+          TARGET="kernel"
+          if vmlinux-to-elf kernel output_code/vmlinux.elf; then
+            TARGET="output_code/vmlinux.elf"
+            nm -n "$TARGET" | grep -iE "ili|tpd|lcm|ocp2138|display_bias" > output_code/symbols.txt || true
+          else
+            echo "vmlinux-to-elf failed, falling back to raw kernel" | tee -a output_code/kernel_info.txt
+          fi
+          echo "TARGET=$TARGET" >> $GITHUB_ENV
+
+      - name: Download Ghidra
         run: |
-          echo "¡Conectado! Entra en remotedesktop.google.com/access"
-          sleep 6h
+          wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_11.3.2_build/ghidra_11.3.2_PUBLIC_20250415.zip -O ghidra.zip
+          unzip -q ghidra.zip
+          mv ghidra_*_PUBLIC ghidra
+
+      - name: Run Ghidra Headless
+        run: |
+          ./ghidra/support/analyzeHeadless /tmp/ghidra_proj stock_proj \
+            -import "$TARGET" \
+            -scriptPath "$PWD" \
+            -postScript Decompile.py \
+            -deleteProject
+
+      - name: Upload decompiled drivers
+        uses: actions/upload-artifact@v4
+        with:
+          name: stock-ilitek-drivers
+          path: output_code/
+          if-no-files-found: warn
