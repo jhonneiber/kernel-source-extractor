@@ -63,6 +63,7 @@ jobs:
 
       - name: Run Ghidra Headless
         run: |
+          mkdir -p /tmp/ghidra_proj
           ~/ghidra/support/analyzeHeadless /tmp/ghidra_proj stock_proj \
             -import "$TARGET" \
             -analysisTimeoutPerFile 600 \
