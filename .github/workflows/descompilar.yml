@@ -6,40 +6,66 @@ on:
 jobs:
   decompile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache pip & vmlinux-to-elf
+        id: cache-pip
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.local
+          key: pip-vmlinux-to-elf-v1
+
+      - name: Install vmlinux-to-elf
+        if: steps.cache-pip.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y openjdk-21-jdk unzip wget python3-pip binutils file
-          pip3 install --break-system-packages --upgrade lz4 zstandard git+https://github.com/marin-m/vmlinux-to-elf
+          pip3 install --break-system-packages --user lz4 zstandard git+https://github.com/marin-m/vmlinux-to-elf
 
       - name: Inspect kernel & recover symbols
         run: |
+          export PATH="$HOME/.local/bin:$PATH"
           mkdir -p output_code
           file kernel | tee output_code/kernel_info.txt
           TARGET="kernel"
           if vmlinux-to-elf kernel output_code/vmlinux.elf; then
             TARGET="output_code/vmlinux.elf"
             nm -n "$TARGET" | grep -iE "ili|tpd|lcm|ocp2138|display_bias" > output_code/symbols.txt || true
+            wc -l output_code/symbols.txt
           else
             echo "vmlinux-to-elf failed, falling back to raw kernel" | tee -a output_code/kernel_info.txt
           fi
           echo "TARGET=$TARGET" >> $GITHUB_ENV
 
+      - name: Cache Ghidra 11.3.2
+        id: cache-ghidra
+        uses: actions/cache@v4
+        with:
+          path: ~/ghidra
+          key: ghidra-11.3.2-20250415
+
       - name: Download Ghidra
+        if: steps.cache-ghidra.outputs.cache-hit != 'true'
         run: |
-          wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_11.3.2_build/ghidra_11.3.2_PUBLIC_20250415.zip -O ghidra.zip
-          unzip -q ghidra.zip
-          mv ghidra_*_PUBLIC ghidra
+          wget -q https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_11.3.2_build/ghidra_11.3.2_PUBLIC_20250415.zip -O /tmp/ghidra.zip
+          unzip -q /tmp/ghidra.zip -d /tmp
+          mv /tmp/ghidra_*_PUBLIC ~/ghidra
+          rm -f /tmp/ghidra.zip
 
       - name: Run Ghidra Headless
         run: |
-          ./ghidra/support/analyzeHeadless /tmp/ghidra_proj stock_proj \
+          ~/ghidra/support/analyzeHeadless /tmp/ghidra_proj stock_proj \
             -import "$TARGET" \
+            -analysisTimeoutPerFile 600 \
             -scriptPath "$PWD" \
             -postScript Decompile.py \
             -deleteProject
