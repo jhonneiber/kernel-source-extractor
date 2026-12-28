@@ -3,11 +3,14 @@ from ghidra.app.decompiler import DecompInterface
 from ghidra.util.task import ConsoleTaskMonitor
 
 KEYWORDS = [
+    # Táctil ILITEK / ILI9882
     "ili_sleep", "ili_fw_upgrade", "ili_tddi_init", "ili_tp_reset",
     "ili_reset_ctrl", "ili_ic_func_ctrl", "ili_ic_code_reset",
     "ili_ic_int_trigger", "ili_irq_", "ili_switch_tp_mode",
     "ili_spi_pll_clk_wakeup", "ilitek_tddi_fw_iram",
-    "ili7807", "ili78", "ocp2138", "lcm_suspend", "lcm_resume", "lcm_init"
+    # Pantalla ILI7807S / LCM / 90 Hz / bias
+    "ili7807", "ili78", "lcm_", "dyn_fps", "dfps",
+    "ocp2138", "display_bias", "bdg_lcm"
 ]
 
 out_dir = "output_code"
@@ -22,7 +25,7 @@ monitor = ConsoleTaskMonitor()
 
 count = 0
 with open(out_file, "w") as f:
-    f.write("/* Decompiled stock functions for x6831 */\n\n")
+    f.write("/* Decompiled stock touch + display/90Hz functions for x6831 */\n\n")
     for func in program.getFunctionManager().getFunctions(True):
         name = func.getName()
         low = name.lower()
