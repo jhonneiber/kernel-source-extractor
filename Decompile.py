@@ -3,19 +3,15 @@ from ghidra.app.decompiler import DecompInterface
 from ghidra.util.task import ConsoleTaskMonitor
 
 KEYWORDS = [
-    # Carga / cargador IC / USB-PD / JEITA / KPOC
-    "rt9471", "mtk_charger", "mtk_switch_charging", "switch_charging",
-    "sw_jeita", "do_sw_jeita", "power_path", "select_charging_current",
-    "mtk_chg_type", "chg_type_det", "tcpc_rt1711", "rt1711",
-    "charger_manager", "mtk_pdc", "mtk_pe", "kpoc",
-    "enable_charging", "set_charging_current", "set_input_current",
-    "get_battery_temperature", "battery_get_bat_temperature"
+    "ili_ic_init", "ili_core_spi_setup", "ili_wq_esd_spi_check",
+    "ilitek_tddi_wq_esd_check", "ili_touch_esd_gesture_iram",
+    "ili_spi_recovery", "ilitek_plat_probe", "ilitek_plat_isr"
 ]
 
 out_dir = "output_code"
 if not os.path.exists(out_dir):
     os.makedirs(out_dir)
-out_file = os.path.join(out_dir, "kernel_charger_dump.c")
+out_file = os.path.join(out_dir, "kernel_ilitek_cfg.c")
 
 program = getCurrentProgram()
 decomp = DecompInterface()
@@ -24,7 +20,7 @@ monitor = ConsoleTaskMonitor()
 
 count = 0
 with open(out_file, "w") as f:
-    f.write("/* Decompiled stock charging functions for x6831 */\n\n")
+    f.write("/* Decompiled stock ILITEK config/SPI/ESD/probe functions */\n\n")
     for func in program.getFunctionManager().getFunctions(True):
         name = func.getName()
         low = name.lower()
@@ -38,4 +34,4 @@ with open(out_file, "w") as f:
             else:
                 f.write("// ===== FAILED: " + name + " =====\n\n")
 
-print("Decompiled charger functions: {}".format(count))
+print("Decompiled ILITEK cfg functions: {}".format(count))
