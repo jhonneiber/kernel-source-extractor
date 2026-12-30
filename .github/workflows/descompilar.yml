@@ -5,7 +5,7 @@ on:
 
 jobs:
   decompile:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout repo
@@ -39,7 +39,7 @@ jobs:
           TARGET="kernel"
           if vmlinux-to-elf kernel output_code/vmlinux.elf; then
             TARGET="output_code/vmlinux.elf"
-            nm -n "$TARGET" | grep -iE "rt9471|charger|jeita|power_path|rt1711|chg_type|mtk_pe|mtk_pdc|kpoc" > output_code/symbols.txt || true
+            nm -n "$TARGET" | grep -iE "ili_|ilitek|ddp_dsi_bdg_dynfps|lcm_|rt9471|rt9470|rt9759|tran_chg|charger|jeita|power_path|rt1711|chg_type|mtk_pe|mtk_pdc|kpoc|aw87|aw9610|ocp81375|tran_fp" > output_code/symbols.txt || true
             wc -l output_code/symbols.txt
           else
             echo "vmlinux-to-elf failed, falling back to raw kernel" | tee -a output_code/kernel_info.txt
