@@ -68,7 +68,7 @@ jobs:
             -import "$TARGET" \
             -analysisTimeoutPerFile 600 \
             -scriptPath "$PWD" \
-            -postScript Decompile.py \
+            -postScript extract_all.py \
             -deleteProject
 
       - name: Upload decompiled drivers
