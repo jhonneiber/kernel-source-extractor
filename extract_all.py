@@ -11,7 +11,9 @@ PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-out_path = "/tmp/kernel_all_drivers_dump.c"
+import os
+os.makedirs("output_code", exist_ok=True)
+out_path = "output_code/kernel_all_drivers_dump.c"
 decomp = DecompInterface()
 decomp.openProgram(currentProgram)
 monitor = ConsoleTaskMonitor()
