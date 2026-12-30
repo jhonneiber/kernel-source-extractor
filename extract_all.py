@@ -12,7 +12,8 @@ PATTERN = re.compile(
 )
 
 import os
-os.makedirs("output_code", exist_ok=True)
+if not os.path.isdir("output_code"):
+    os.makedirs("output_code")
 out_path = "output_code/kernel_all_drivers_dump.c"
 decomp = DecompInterface()
 decomp.openProgram(currentProgram)
